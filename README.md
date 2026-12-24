@@ -8,7 +8,7 @@ with no application JavaScript, author CSS or downloaded webfont.
 ## Requirements
 
 - Node.js 24.8.0 or newer
-- Bun 1.4.5, pinned in `package.json`
+- Bun 1.5.0, pinned in `package.json`
 
 ## Setup
 
@@ -169,7 +169,7 @@ Use these build settings, replacing the example origin:
 | Build command | `bun run build --site https://example.com && bun run verify:output && bun run lint:html` |
 | Build output directory | `dist` |
 | `NODE_VERSION` | `24.8.0` |
-| `BUN_VERSION` | `1.4.5`, matching `packageManager` |
+| `BUN_VERSION` | `1.5.0`, matching `packageManager` |
 
 Cloudflare documents these toolchain overrides in its
 [build image settings](https://developers.cloudflare.com/pages/configuration/build-image/#override-default-versions).
