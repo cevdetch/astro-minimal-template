@@ -584,14 +584,14 @@ output directory, including copied public HTML. The wrapper uses the published
 CLI's default rules and failure threshold, preserves its nonzero exit status,
 and leaves files unchanged. It supplies no fixes, rule overrides or baseline.
 
-[CI](.github/workflows/ci.yml) runs these checks on Node 24.8.0 and the latest
-LTS using frozen Bun installs and pinned Actions. Its build uses an explicit
+[CI](.github/workflows/ci.yml) runs these checks on Node 24.8.0, the oldest
+supported version, using frozen Bun installs and pinned Actions. Its build uses an explicit
 `https://example.test` origin; the template's `site` remains yours to configure.
 The workflow has read-only repository permissions and performs verification.
 
 Update direct dependencies in reviewable changes and keep `packageManager` and
 `bun.lock` consistent. Run `bun run verify` after upgrades. Review pinned
-Action updates and keep the Node engine requirement and CI matrix aligned.
+Action updates and keep the Node engine requirement and the CI Node version aligned.
 For renderer or font changes, inspect short, long and multilingual cards;
 recheck glyph coverage, PNG dimensions, output size and build cost. Preserve the
 font's applicable license and update its provenance when replacing it.
