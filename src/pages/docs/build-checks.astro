@@ -96,8 +96,8 @@ const guide = guides.find(item => item.path === 'build-checks/')!;
     <section aria-labelledby="ci">
       <h2 id="ci">In CI and on the host</h2>
       <p>
-        The GitHub Actions workflow runs the same steps on Node 24.8.0 and the
-        latest LTS release, with a frozen Bun install and Actions pinned to
+        The GitHub Actions workflow runs the same steps on Node 24.8.0, the
+        oldest supported version, with a frozen Bun install and Actions pinned to
         commits. It builds with <code>https://example.test</code> as the origin,
         so your own <code>site</code> stays yours to set. On the host, chain the
         checks after the build:
