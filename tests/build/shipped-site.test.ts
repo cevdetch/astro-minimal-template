@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkOutput, createShippedSiteFixture } from '../helpers/shipped-site.ts';
 
-test('the shipped site links only to emitted pages and passes its output checks', async t => {
+test('the shipped site links only to emitted pages and passes its output checks', async (t) => {
   const fixture = await createShippedSiteFixture();
   t.after(() => fixture.cleanup());
   const result = await fixture.build(['--site', 'https://example.test']);

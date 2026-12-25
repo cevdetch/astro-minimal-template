@@ -18,34 +18,43 @@ const props = ${JSON.stringify({ ...text, image: false, ...props })};
 
 // Read only the controlled quoted attributes emitted by these fixtures.
 function decode(value: string): string {
-  return value.replace(/&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos));/gi,
+  return value.replace(
+    /&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos));/gi,
     (_entity, decimal: string | undefined, hex: string | undefined, name: string | undefined) => {
       if (decimal) return String.fromCodePoint(Number(decimal));
       if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
       return ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[name!]!;
-    });
+    },
+  );
 }
 function tags(html: string, name: string): Record<string, string>[] {
   const tokens = [...html.matchAll(/<([a-z][\w:-]*)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)];
-  return tokens.filter(([, tagName]) => tagName === name).map(([tag]) =>
-    Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)]
-      .map(([, key, value]) => [key!, decode(value!)])));
+  return tokens
+    .filter(([, tagName]) => tagName === name)
+    .map(([tag]) =>
+      Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key!, decode(value!)])),
+    );
 }
 function meta(html: string, name: string): (string | undefined)[] {
-  return tags(html, 'meta').filter(tag => tag['name'] === name || tag['property'] === name)
-    .map(tag => tag['content']);
+  return tags(html, 'meta')
+    .filter((tag) => tag['name'] === name || tag['property'] === name)
+    .map((tag) => tag['content']);
 }
 function canonical(html: string): (string | undefined)[] {
-  return tags(html, 'link').filter(tag => tag['rel'] === 'canonical').map(tag => tag['href']);
+  return tags(html, 'link')
+    .filter((tag) => tag['rel'] === 'canonical')
+    .map((tag) => tag['href']);
 }
 function noSocial(html: string) {
-  assert.deepEqual(tags(html, 'meta').filter(tag =>
-    tag['property']?.startsWith('og:') || tag['name']?.startsWith('twitter:')), []);
+  assert.deepEqual(
+    tags(html, 'meta').filter((tag) => tag['property']?.startsWith('og:') || tag['name']?.startsWith('twitter:')),
+    [],
+  );
 }
 
 for (const base of ['/', '/project/']) {
   for (const format of ['directory', 'file']) {
-    test(`Layout renders escaped manual and no-image metadata (${base}, ${format})`, async t => {
+    test(`Layout renders escaped manual and no-image metadata (${base}, ${format})`, async (t) => {
       const fixture = await createBuildFixture({
         configSource: `import { siteValidation } from ${JSON.stringify(integration)};
 ${collector}
@@ -53,8 +62,11 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
   outDir: './output/', build: { format: ${JSON.stringify(format)} }, integrations: [siteValidation(), indexing.collect] };`,
         pages: {
           'index.astro': page({}),
-          'nested/manual.astro': page({ canonical: 'original/?edition=2&lang=en', noindex: true,
-            image: { src: 'images/share.png?v=1&crop=wide', alt: ' A landscape & "sky". ' } }),
+          'nested/manual.astro': page({
+            canonical: 'original/?edition=2&lang=en',
+            noindex: true,
+            image: { src: 'images/share.png?v=1&crop=wide', alt: ' A landscape & "sky". ' },
+          }),
           'nested/no-canonical.astro': page({ canonical: false, image: { src: '/shared.png' } }),
           'nested/no-alt.astro': page({ image: { src: 'https://cdn.example.invalid/share.png' } }),
           'nested/blank-alt.astro': page({ image: { src: '/share.png', alt: ' \n' } }),
@@ -66,7 +78,7 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       const result = await fixture.build();
       assert.equal(result.code, 0, result.log);
       const read = (path: string) => readFile(new URL(path, result.outDir), 'utf8');
-      const routeFile = (route: string) => format === 'directory' ? `${route}/index.html` : `${route}.html`;
+      const routeFile = (route: string) => (format === 'directory' ? `${route}/index.html` : `${route}.html`);
       const home = await read('index.html');
       assert.equal(decode(/<title>([\s\S]*?)<\/title>/.exec(home)?.[1] ?? ''), fullTitle(text.title));
       assert.deepEqual(meta(home, 'description'), [text.description]);
@@ -75,8 +87,10 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       assert.deepEqual(canonical(home), [`https://example.test${base}${format === 'file' ? 'index.html' : ''}`]);
       assert.deepEqual(meta(home, 'robots'), []);
       assert.deepEqual(tags(home, 'html'), [{ lang: 'en' }]);
-      assert.deepEqual(tags(home, 'link').filter(tag => tag['rel'] === 'icon'),
-        [{ rel: 'icon', href: `${base}favicon.ico` }]);
+      assert.deepEqual(
+        tags(home, 'link').filter((tag) => tag['rel'] === 'icon'),
+        [{ rel: 'icon', href: `${base}favicon.ico` }],
+      );
       const charset = home.indexOf('<meta charset="utf-8"');
       assert.ok(charset >= 0 && charset < 1024);
       assert.ok(home.indexOf('charset=') < home.indexOf('name="viewport"'));
@@ -84,11 +98,19 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       // capo.js order: only charset and viewport come before the title.
       const head = /<head\b[^>]*>([\s\S]*?)<\/head>/.exec(home)?.[1] ?? '';
       const elements = [...head.matchAll(/<(?:base|link|meta|script|style|title)\b[^>]*>/g)].map(([tag]) => tag);
-      assert.deepEqual(elements.slice(0, elements.findIndex(tag => tag.startsWith('<title'))),
-        ['<meta charset="utf-8">', '<meta name="viewport" content="width=device-width">']);
+      assert.deepEqual(
+        elements.slice(
+          0,
+          elements.findIndex((tag) => tag.startsWith('<title')),
+        ),
+        ['<meta charset="utf-8">', '<meta name="viewport" content="width=device-width">'],
+      );
       // The catalogue's reviewers confirm a theme is built with Astro from this tag.
       assert.match(meta(home, 'generator')[0] ?? '', /^Astro v\d/);
-      assert.doesNotMatch(home, /<style\b|<script\b|data-starter-|_social\/|rel="manifest"|apple-touch-icon|name="theme-color"/);
+      assert.doesNotMatch(
+        home,
+        /<style\b|<script\b|data-starter-|_social\/|rel="manifest"|apple-touch-icon|name="theme-color"/,
+      );
       noSocial(home);
 
       const manual = await read(routeFile('nested/manual'));
@@ -102,11 +124,20 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
       assert.deepEqual(meta(manual, 'og:image'), [`https://example.test${base}images/share.png?v=1&crop=wide`]);
       assert.deepEqual(meta(manual, 'og:image:alt'), [' A landscape & "sky". ']);
       assert.deepEqual(meta(manual, 'twitter:card'), ['summary_large_image']);
-      const socialKeys = tags(manual, 'meta').flatMap(tag => {
+      const socialKeys = tags(manual, 'meta').flatMap((tag) => {
         const key = tag['property'] ?? tag['name'] ?? '';
         return /^(og:|twitter:)/.test(key) ? [key] : [];
       });
-      assert.deepEqual(socialKeys, ['og:type', 'og:url', 'og:title', 'og:description', 'og:site_name', 'og:image', 'og:image:alt', 'twitter:card']);
+      assert.deepEqual(socialKeys, [
+        'og:type',
+        'og:url',
+        'og:title',
+        'og:description',
+        'og:site_name',
+        'og:image',
+        'og:image:alt',
+        'twitter:card',
+      ]);
 
       const noCanonical = await read(routeFile('nested/no-canonical'));
       assert.deepEqual(canonical(noCanonical), []);
@@ -126,7 +157,7 @@ export default { site: 'https://example.test', base: ${JSON.stringify(base)},
   }
 }
 
-test('preview noindex keeps production canonical and manual social metadata', async t => {
+test('preview noindex keeps production canonical and manual social metadata', async (t) => {
   const fixture = await createBuildFixture({
     configSource: `import { siteValidation } from ${JSON.stringify(integration)};
 ${collector}
@@ -149,9 +180,11 @@ export default { site: 'https://example.test', integrations: [siteValidation(), 
   }
 });
 
-test('metadata values cannot inject tags or attributes into the head', async t => {
-  const injected = { title: '</title><script>alert("x")</script>',
-    description: '" /><meta name="injected" content="yes"> & more' };
+test('metadata values cannot inject tags or attributes into the head', async (t) => {
+  const injected = {
+    title: '</title><script>alert("x")</script>',
+    description: '" /><meta name="injected" content="yes"> & more',
+  };
   const fixture = await createBuildFixture({
     configSource: `${collector}\nexport default { site: 'https://example.test', integrations: [indexing.collect] };`,
     pages: { 'index.astro': page({ ...injected, image: { src: '/share.png', alt: injected.description } }) },
@@ -168,7 +201,7 @@ test('metadata values cannot inject tags or attributes into the head', async t =
   assert.deepEqual(tags(html, 'script'), []);
 });
 
-test('the site name ends inner page titles and starts the homepage title', async t => {
+test('the site name ends inner page titles and starts the homepage title', async (t) => {
   const fixture = await createBuildFixture({
     configSource: `${collector}\nexport default { site: 'https://example.test', integrations: [indexing.collect] };`,
     pages: {
@@ -190,8 +223,9 @@ test('the site name ends inner page titles and starts the homepage title', async
   }
 });
 
-test('footer credit and homepage structured data come from config and go when removed', async t => {
-  const local = (props: Record<string, unknown>) => page(props).replace(JSON.stringify(layout), "'../layouts/Layout.astro'");
+test('footer credit and homepage structured data come from config and go when removed', async (t) => {
+  const local = (props: Record<string, unknown>) =>
+    page(props).replace(JSON.stringify(layout), "'../layouts/Layout.astro'");
   const fixture = await createBuildFixture({
     configSource: "export default { site: 'https://example.test' };",
     pages: {
@@ -208,32 +242,60 @@ test('footer credit and homepage structured data come from config and go when re
   const author = { name: 'Fixture Author', url: 'https://author.example.test/' };
   const repository = 'https://git.example.test/site';
   const license = 'MIT';
-  await writeFile(new URL('src/config.ts', fixture.root), `export const siteConfig = {
+  await writeFile(
+    new URL('src/config.ts', fixture.root),
+    `export const siteConfig = {
   name: ${JSON.stringify(name)},
   author: ${JSON.stringify(author)},
   repository: ${JSON.stringify(repository)},
   license: ${JSON.stringify(license)},
   socialImages: false,
 };
-`);
+`,
+  );
   const footer = (html: string) => /<footer>[\s\S]*<\/footer>/.exec(html)?.[0];
-  const jsonLd = (html: string) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
-    .map(([, json]) => JSON.parse(json!) as Record<string, unknown>);
+  const jsonLd = (html: string) =>
+    [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+      ([, json]) => JSON.parse(json!) as Record<string, unknown>,
+    );
   const credit = { '@type': 'Person', '@id': `${author.url}#person`, name: author.name, url: author.url };
-  const website = { '@type': 'WebSite', '@id': 'https://example.test/#website', url: 'https://example.test/', name, inLanguage: 'en' };
+  const website = {
+    '@type': 'WebSite',
+    '@id': 'https://example.test/#website',
+    url: 'https://example.test/',
+    name,
+    inLanguage: 'en',
+  };
 
   let result = await fixture.build();
   assert.equal(result.code, 0, result.log);
   let home = await readFile(new URL('index.html', result.outDir), 'utf8');
   const about = await readFile(new URL('about/index.html', result.outDir), 'utf8');
   for (const html of [home, about]) {
-    assert.deepEqual(tags(footer(html) ?? '', 'a').map(tag => tag['href']), [author.url, repository]);
+    assert.deepEqual(
+      tags(footer(html) ?? '', 'a').map((tag) => tag['href']),
+      [author.url, repository],
+    );
   }
-  assert.deepEqual(jsonLd(home), [{ '@context': 'https://schema.org', '@graph': [{ ...website, publisher: credit }, {
-    '@type': 'SoftwareSourceCode', '@id': 'https://example.test/#code', url: 'https://example.test/',
-    mainEntityOfPage: 'https://example.test/', name, codeRepository: repository,
-    programmingLanguage: ['TypeScript', 'Astro'], license: `https://spdx.org/licenses/${license}.html`, author: credit,
-  }] }]);
+  assert.deepEqual(jsonLd(home), [
+    {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { ...website, publisher: credit },
+        {
+          '@type': 'SoftwareSourceCode',
+          '@id': 'https://example.test/#code',
+          url: 'https://example.test/',
+          mainEntityOfPage: 'https://example.test/',
+          name,
+          codeRepository: repository,
+          programmingLanguage: ['TypeScript', 'Astro'],
+          license: `https://spdx.org/licenses/${license}.html`,
+          author: credit,
+        },
+      ],
+    },
+  ]);
   assert.deepEqual(jsonLd(about), []);
 
   const file = new URL('src/config.ts', fixture.root);

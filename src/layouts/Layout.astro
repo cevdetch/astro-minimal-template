@@ -53,7 +53,11 @@ const seo = await resolveSeo(Astro.props, {
     {(seo.author || seo.repository) && (
       <footer>
         <p>
-          {seo.author && <>By <a href={seo.author.url}>{seo.author.name}</a></>}
+          {seo.author && (
+            <>
+              By <a href={seo.author.url}>{seo.author.name}</a>
+            </>
+          )}
           {seo.author && seo.repository && ' · '}
           {seo.repository && <a href={seo.repository}>Source code</a>}
         </p>

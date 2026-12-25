@@ -39,7 +39,10 @@ export interface WebSiteInput {
 /** The home page's WebSite, which Google reads for the site name. Only on the root of a domain or subdomain. */
 export function websiteNode(input: WebSiteInput): Node<WebSite> {
   return {
-    '@type': 'WebSite', '@id': nodeId(input.url, 'website'), url: input.url, name: input.name,
+    '@type': 'WebSite',
+    '@id': nodeId(input.url, 'website'),
+    url: input.url,
+    name: input.name,
     ...(input.inLanguage ? { inLanguage: input.inLanguage } : {}),
     ...(input.publisher ? { publisher: personReference(input.publisher) } : {}),
   };
@@ -60,8 +63,12 @@ export interface SoftwareSourceCodeInput {
 /** A project's source code. Descriptive only: Google shows no rich result for it. */
 export function softwareSourceCodeNode(input: SoftwareSourceCodeInput): Node<SoftwareSourceCode> {
   return {
-    '@type': 'SoftwareSourceCode', '@id': nodeId(input.url, 'code'), url: input.url, mainEntityOfPage: input.url,
-    name: input.name, codeRepository: input.codeRepository,
+    '@type': 'SoftwareSourceCode',
+    '@id': nodeId(input.url, 'code'),
+    url: input.url,
+    mainEntityOfPage: input.url,
+    name: input.name,
+    codeRepository: input.codeRepository,
     ...(input.programmingLanguage ? { programmingLanguage: input.programmingLanguage } : {}),
     ...(input.license ? { license: `https://spdx.org/licenses/${input.license}.html` } : {}),
     ...(input.author ? { author: personReference(input.author) } : {}),
