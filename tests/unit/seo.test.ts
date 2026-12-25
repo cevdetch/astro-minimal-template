@@ -4,9 +4,12 @@ import { formatTitle, getStructuredData, resolveSeo, type LayoutProps, type SeoC
 
 const props: LayoutProps = { title: 'A page', description: 'A page description.' };
 const context: SeoContext = {
-  site: 'https://example.test', base: '/project/',
+  site: 'https://example.test',
+  base: '/project/',
   url: new URL('http://localhost/project/about/?tracking=1#section'),
-  mode: 'build', siteNoindex: false, socialImages: false,
+  mode: 'build',
+  siteNoindex: false,
+  socialImages: false,
 };
 
 test('required text stays complete and defaults produce no direction or social data', async () => {
@@ -27,13 +30,30 @@ test('required text stays complete and defaults produce no direction or social d
 
 test('required text, language, direction and noindex reject invalid runtime props', async () => {
   const invalid: Record<string, unknown>[] = [
-    { title: undefined }, { title: '' }, { title: ' \n' }, { title: 12 },
-    { description: undefined }, { description: '' }, { description: ' ' },
-    { lang: '' }, { lang: ' ' }, { lang: false }, { dir: 'sideways' },
-    { dir: '' }, { noindex: 'true' }, { noindex: 'false' }, { noindex: 0 },
-    { noindex: null }, { canonical: true }, { image: null }, { image: true },
-    { image: { src: '' } }, { image: { src: ' ' } }, { image: { alt: true } },
-    { home: 'true' }, { home: 1 },
+    { title: undefined },
+    { title: '' },
+    { title: ' \n' },
+    { title: 12 },
+    { description: undefined },
+    { description: '' },
+    { description: ' ' },
+    { lang: '' },
+    { lang: ' ' },
+    { lang: false },
+    { dir: 'sideways' },
+    { dir: '' },
+    { noindex: 'true' },
+    { noindex: 'false' },
+    { noindex: 0 },
+    { noindex: null },
+    { canonical: true },
+    { image: null },
+    { image: true },
+    { image: { src: '' } },
+    { image: { src: ' ' } },
+    { image: { alt: true } },
+    { home: 'true' },
+    { home: 1 },
   ];
   for (const overrides of invalid) {
     await assert.rejects(resolveSeo({ ...props, ...overrides } as LayoutProps, context));
@@ -50,10 +70,14 @@ test('language does not infer direction and explicit directions are preserved', 
 });
 
 test('manual image and canonical use project-root resolution and explicit queries', async () => {
-  const seo = await resolveSeo({
-    ...props, canonical: 'original/?page=2',
-    image: { src: 'images/share.png?v=3', alt: ' An illustration. ' },
-  }, context);
+  const seo = await resolveSeo(
+    {
+      ...props,
+      canonical: 'original/?page=2',
+      image: { src: 'images/share.png?v=3', alt: ' An illustration. ' },
+    },
+    context,
+  );
   assert.equal(seo.canonicalUrl, 'https://example.test/project/original/?page=2');
   assert.deepEqual(seo.social, {
     url: 'https://example.test/project/original/?page=2',
@@ -64,9 +88,15 @@ test('manual image and canonical use project-root resolution and explicit querie
 });
 
 test('page noindex and preview noindex retain canonical and explicit manual images', async () => {
-  for (const [pageNoindex, siteNoindex] of [[true, false], [false, true], [true, true]] as const) {
-    const seo = await resolveSeo({ ...props, noindex: pageNoindex, image: { src: '/share.png' } },
-      { ...context, siteNoindex });
+  for (const [pageNoindex, siteNoindex] of [
+    [true, false],
+    [false, true],
+    [true, true],
+  ] as const) {
+    const seo = await resolveSeo(
+      { ...props, noindex: pageNoindex, image: { src: '/share.png' } },
+      { ...context, siteNoindex },
+    );
     assert.equal(seo.robotsNoindex, true);
     assert.equal(seo.canonicalUrl, 'https://example.test/project/about/');
     assert.equal(seo.social?.imageUrl, 'https://example.test/share.png');
@@ -82,8 +112,7 @@ test('canonical false omits only the link while social URL uses actual page iden
 });
 
 test('manual image alt is opt-in and blank alt is omitted without a text fallback', async () => {
-  for (const image of [{ src: '/share.png' }, { src: '/share.png', alt: '' },
-    { src: '/share.png', alt: ' \n' }]) {
+  for (const image of [{ src: '/share.png' }, { src: '/share.png', alt: '' }, { src: '/share.png', alt: ' \n' }]) {
     const seo = await resolveSeo({ ...props, image }, context);
     assert.equal(seo.social?.imageUrl, 'https://example.test/share.png');
     assert.equal(seo.social?.imageAlt, undefined);
@@ -100,8 +129,10 @@ test('no image source means no social data when automatic images are disabled', 
 });
 
 test('development without site omits canonical and social metadata even with an absolute image', async () => {
-  const seo = await resolveSeo({ ...props, image: { src: 'https://cdn.example.test/share.png' } },
-    { ...context, mode: 'dev', site: undefined, socialImages: true });
+  const seo = await resolveSeo(
+    { ...props, image: { src: 'https://cdn.example.test/share.png' } },
+    { ...context, mode: 'dev', site: undefined, socialImages: true },
+  );
   assert.equal(seo.title, props.title);
   assert.equal(seo.canonicalUrl, undefined);
   assert.equal(seo.social, undefined);
@@ -166,17 +197,29 @@ test('the site name follows inner page titles and leads the homepage title', asy
 });
 
 const author = { name: 'Author', url: 'https://author.example.test' };
-const credit = { '@type': 'Person', '@id': 'https://author.example.test/#person', name: 'Author', url: 'https://author.example.test/' };
+const credit = {
+  '@type': 'Person',
+  '@id': 'https://author.example.test/#person',
+  name: 'Author',
+  url: 'https://author.example.test/',
+};
 const website = (url: string) => ({
-  '@type': 'WebSite', '@id': `${url}#website`, url, name: 'Site', inLanguage: 'en', publisher: credit,
+  '@type': 'WebSite',
+  '@id': `${url}#website`,
+  url,
+  name: 'Site',
+  inLanguage: 'en',
+  publisher: credit,
 });
-const graph = (json: string | undefined) => JSON.parse(json!) as { '@context': string; '@graph': Record<string, unknown>[] };
+const graph = (json: string | undefined) =>
+  JSON.parse(json!) as { '@context': string; '@graph': Record<string, unknown>[] };
 
 test('the homepage carries WebSite data whose publisher credits the author', async () => {
   const setup = { ...context, siteName: 'Site', author, repository: 'https://git.example.test/site' };
   const home = await resolveSeo({ ...props, home: true }, setup);
   assert.deepEqual(graph(home.jsonLd), {
-    '@context': 'https://schema.org', '@graph': [website('https://example.test/project/about/')],
+    '@context': 'https://schema.org',
+    '@graph': [website('https://example.test/project/about/')],
   });
   assert.deepEqual(home.author, { name: 'Author', url: 'https://author.example.test/' });
   assert.equal(home.repository, 'https://git.example.test/site');
@@ -185,24 +228,45 @@ test('the homepage carries WebSite data whose publisher credits the author', asy
   const french = await resolveSeo({ ...props, home: true, lang: 'fr' }, setup);
   assert.equal(graph(french.jsonLd)['@graph'][0]!['inLanguage'], 'fr');
   assert.equal((await resolveSeo(props, setup)).jsonLd, undefined);
-  assert.equal((await resolveSeo({ ...props, home: true }, { ...setup, mode: 'dev', site: undefined })).jsonLd, undefined);
+  assert.equal(
+    (await resolveSeo({ ...props, home: true }, { ...setup, mode: 'dev', site: undefined })).jsonLd,
+    undefined,
+  );
   assert.equal((await resolveSeo({ ...props, home: true }, { ...setup, siteName: undefined })).jsonLd, undefined);
 });
 
 test('sourceCode adds SoftwareSourceCode data for the configured repository', async () => {
   const setup = { ...context, siteName: 'Site', author, repository: 'https://git.example.test/site', license: 'MIT' };
   const home = await resolveSeo({ ...props, home: true, canonical: '/', sourceCode: true }, setup);
-  assert.deepEqual(graph(home.jsonLd)['@graph'], [website('https://example.test/'), {
-    '@type': 'SoftwareSourceCode', '@id': 'https://example.test/#code', url: 'https://example.test/',
-    mainEntityOfPage: 'https://example.test/', name: 'Site', codeRepository: 'https://git.example.test/site',
-    programmingLanguage: ['TypeScript', 'Astro'], license: 'https://spdx.org/licenses/MIT.html', author: credit,
-  }]);
+  assert.deepEqual(graph(home.jsonLd)['@graph'], [
+    website('https://example.test/'),
+    {
+      '@type': 'SoftwareSourceCode',
+      '@id': 'https://example.test/#code',
+      url: 'https://example.test/',
+      mainEntityOfPage: 'https://example.test/',
+      name: 'Site',
+      codeRepository: 'https://git.example.test/site',
+      programmingLanguage: ['TypeScript', 'Astro'],
+      license: 'https://spdx.org/licenses/MIT.html',
+      author: credit,
+    },
+  ]);
   const unlicensed = await resolveSeo({ ...props, home: true, sourceCode: true }, { ...setup, license: undefined });
   assert.equal(graph(unlicensed.jsonLd)['@graph'][1]!['license'], undefined);
-  const repositoryless = await resolveSeo({ ...props, home: true, sourceCode: true }, { ...setup, repository: undefined });
-  assert.deepEqual(graph(repositoryless.jsonLd)['@graph'].map(node => node['@type']), ['WebSite']);
+  const repositoryless = await resolveSeo(
+    { ...props, home: true, sourceCode: true },
+    { ...setup, repository: undefined },
+  );
+  assert.deepEqual(
+    graph(repositoryless.jsonLd)['@graph'].map((node) => node['@type']),
+    ['WebSite'],
+  );
   const inner = await resolveSeo({ ...props, sourceCode: true }, setup);
-  assert.deepEqual(graph(inner.jsonLd)['@graph'].map(node => node['@type']), ['SoftwareSourceCode']);
+  assert.deepEqual(
+    graph(inner.jsonLd)['@graph'].map((node) => node['@type']),
+    ['SoftwareSourceCode'],
+  );
   for (const sourceCode of ['true', 1]) {
     await assert.rejects(resolveSeo({ ...props, sourceCode } as unknown as LayoutProps, setup), /sourceCode/);
   }
@@ -216,14 +280,21 @@ test('an unset author or repository is omitted and invalid identity fails', asyn
   assert.equal(anonymous.author, undefined);
   assert.equal(anonymous.repository, undefined);
   assert.equal(graph(anonymous.jsonLd)['@graph'][0]!['publisher'], undefined);
-  const uncredited = await resolveSeo({ ...props, home: true, sourceCode: true },
-    { ...context, siteName: 'Site', repository: 'https://git.example.test/site' });
-  assert.deepEqual(graph(uncredited.jsonLd)['@graph'].map(node => 'author' in node || 'publisher' in node), [false, false]);
+  const uncredited = await resolveSeo(
+    { ...props, home: true, sourceCode: true },
+    { ...context, siteName: 'Site', repository: 'https://git.example.test/site' },
+  );
+  assert.deepEqual(
+    graph(uncredited.jsonLd)['@graph'].map((node) => 'author' in node || 'publisher' in node),
+    [false, false],
+  );
   const invalid: Partial<SeoContext>[] = [
     { author: { name: ' ', url: 'https://author.example.test/' } },
     { author: { name: 'Author', url: '/relative/' } },
     { author: { name: 'Author', url: 'mailto:author@example.test' } },
-    { author: null as unknown as undefined }, { repository: '' }, { repository: 'git@example.test:site.git' },
+    { author: null as unknown as undefined },
+    { repository: '' },
+    { repository: 'git@example.test:site.git' },
   ];
   for (const overrides of invalid) {
     await assert.rejects(resolveSeo(props, { ...context, ...overrides }), /siteConfig\.(author|repository)/);
@@ -232,7 +303,13 @@ test('an unset author or repository is omitted and invalid identity fails', asyn
 
 test('structured data cannot close its script element', () => {
   const name = '</script><script>alert(1)</script>';
-  const json = getStructuredData({ url: 'https://example.test/', siteName: name, lang: 'en', home: true, sourceCode: false });
+  const json = getStructuredData({
+    url: 'https://example.test/',
+    siteName: name,
+    lang: 'en',
+    home: true,
+    sourceCode: false,
+  });
   assert.doesNotMatch(json!, /</);
   assert.equal(graph(json)['@graph'][0]!['name'], name);
 });
