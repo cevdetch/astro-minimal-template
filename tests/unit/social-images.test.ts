@@ -1,73 +1,73 @@
-import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { test } from 'node:test';
-import sharp from 'sharp';
-import type { SocialJob } from '../../src/integrations/social-images.ts';
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { test } from "node:test";
+import sharp from "sharp";
+import type { SocialJob } from "../../src/integrations/social-images.ts";
 
-const font = new URL('../../src/assets/social-fonts/NotoSans-Regular.ttf', import.meta.url);
+const font = new URL("../../src/assets/social-fonts/NotoSans-Regular.ttf", import.meta.url);
 const input = {
-  pageUrl: 'https://example.test/a/',
-  title: 'Hello & welcome',
-  description: 'Keep the full description.',
-  lang: 'en',
+  pageUrl: "https://example.test/a/",
+  title: "Hello & welcome",
+  description: "Keep the full description.",
+  lang: "en",
 };
 const png = () =>
-  sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fafafa' } })
+  sharp({ create: { width: 1200, height: 630, channels: 3, background: "#fafafa" } })
     .png()
     .toBuffer();
 async function setup(t: { after(fn: () => Promise<void>): void }, count = 2) {
-  const dir = pathToFileURL(`${await mkdtemp(join(tmpdir(), 'starter-social-test-'))}/`);
+  const dir = pathToFileURL(`${await mkdtemp(join(tmpdir(), "starter-social-test-"))}/`);
   t.after(() => rm(dir, { recursive: true, force: true }));
   const jobs: SocialJob[] = [];
   for (let i = 0; i < count; i++) {
     const pageUrl = `https://example.test/page-${i}/`;
-    const hash = createHash('sha256').update(`/page-${i}/`).digest('hex');
+    const hash = createHash("sha256").update(`/page-${i}/`).digest("hex");
     const imageUrl = `https://example.test/_social/${hash}.png`;
     const file = new URL(`page-${i}.html`, dir);
     await writeFile(
       file,
       `<html lang="en"><head data-starter-social-v1="${imageUrl}"><title>Fixture</title><meta name="description" content="Original"><meta property="og:image" content="${imageUrl}"></head><body>Untouched &amp; bytes</body></html>`,
     );
-    jobs.push({ ...input, title: 'Fixture', description: 'Original', pageUrl, file, imageUrl });
+    jobs.push({ ...input, title: "Fixture", description: "Original", pageUrl, file, imageUrl });
   }
-  return { dir, site: new URL('https://example.test'), base: '/', jobs };
+  return { dir, site: new URL("https://example.test"), base: "/", jobs };
 }
 
-test('empty run skips loader', async (t) => {
-  const { runSocialJobs } = await import('../../src/integrations/social-images.ts');
+test("empty run skips loader", async (t) => {
+  const { runSocialJobs } = await import("../../src/integrations/social-images.ts");
   let loads = 0;
   const result = await runSocialJobs(await setup(t, 0), async () => {
     loads++;
-    throw new Error('must not load');
+    throw new Error("must not load");
   });
   assert.deepEqual(result, { rendered: 0, rendererLoads: 0 });
   assert.equal(loads, 0);
 });
 
-test('renderer emits decoded PNG while preserving full metadata inputs', async () => {
-  const { createRenderer } = await import('../../src/lib/social-renderer.ts');
+test("renderer emits decoded PNG while preserving full metadata inputs", async () => {
+  const { createRenderer } = await import("../../src/lib/social-renderer.ts");
   const renderer = await createRenderer(await readFile(font));
-  for (const title of ['Hello & welcome', 'Café Ελληνικά Кириллица', 'W'.repeat(500), 'Measure '.repeat(16)]) {
+  for (const title of ["Hello & welcome", "Café Ελληνικά Кириллица", "W".repeat(500), "Measure ".repeat(16)]) {
     const value = { ...input, title };
     const before = structuredClone(value);
     const bytes = await renderer.render(value);
     const { info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true });
     assert.equal(info.width, 1200);
     assert.equal(info.height, 630);
-    assert.equal((await sharp(bytes).metadata()).format, 'png');
+    assert.equal((await sharp(bytes).metadata()).format, "png");
     assert.deepEqual(value, before);
     assert.ok(bytes.length <= 150 * 1024);
   }
 });
 
-test('renderer rejects unsupported text and explicit or implicit RTL with page remedies', async () => {
-  const { createRenderer } = await import('../../src/lib/social-renderer.ts');
+test("renderer rejects unsupported text and explicit or implicit RTL with page remedies", async () => {
+  const { createRenderer } = await import("../../src/lib/social-renderer.ts");
   const renderer = await createRenderer(await readFile(font));
-  for (const value of [{ title: 'bad \u{10ffff}' }, { title: 'Hi 😀' }, { dir: 'rtl' as const }, { title: 'مرحبا' }]) {
+  for (const value of [{ title: "bad \u{10ffff}" }, { title: "Hi 😀" }, { dir: "rtl" as const }, { title: "مرحبا" }]) {
     await assert.rejects(
       () => renderer.render({ ...input, ...value }),
       /example\.test\/a\/.*manual image.*image=false/s,
@@ -75,10 +75,10 @@ test('renderer rejects unsupported text and explicit or implicit RTL with page r
   }
 });
 
-test('written PNG validation reads saved bytes and fully decodes image data', async (t) => {
-  const { verifyWrittenPng } = await import('../../src/integrations/social-images.ts');
+test("written PNG validation reads saved bytes and fully decodes image data", async (t) => {
+  const { verifyWrittenPng } = await import("../../src/integrations/social-images.ts");
   const { dir } = await setup(t, 0);
-  const file = new URL('image.png', dir);
+  const file = new URL("image.png", dir);
   const bytes = await png();
   await writeFile(file, bytes);
   await verifyWrittenPng(file, input.pageUrl);
@@ -88,8 +88,8 @@ test('written PNG validation reads saved bytes and fully decodes image data', as
   await assert.rejects(() => sharp(corrupt).raw().toBuffer());
   for (const invalid of [
     corrupt,
-    Buffer.from('not a PNG'),
-    await sharp({ create: { width: 10, height: 10, channels: 3, background: '#fff' } })
+    Buffer.from("not a PNG"),
+    await sharp({ create: { width: 10, height: 10, channels: 3, background: "#fff" } })
       .png()
       .toBuffer(),
     await sharp(bytes).jpeg().toBuffer(),
@@ -99,10 +99,10 @@ test('written PNG validation reads saved bytes and fully decodes image data', as
   }
 });
 
-test('jobs initialize once and remove only their own marker after verified writes', async (t) => {
-  const { runSocialJobs } = await import('../../src/integrations/social-images.ts');
+test("jobs initialize once and remove only their own marker after verified writes", async (t) => {
+  const { runSocialJobs } = await import("../../src/integrations/social-images.ts");
   const options = await setup(t);
-  const originals = await Promise.all(options.jobs.map((job) => readFile(job.file, 'utf8')));
+  const originals = await Promise.all(options.jobs.map((job) => readFile(job.file, "utf8")));
   let loads = 0;
   const bytes = await png();
   const result = await runSocialJobs(options, async () => {
@@ -113,21 +113,21 @@ test('jobs initialize once and remove only their own marker after verified write
   assert.deepEqual(result, { rendered: 2, rendererLoads: 1 });
   for (const [i, job] of options.jobs.entries()) {
     assert.equal(
-      await readFile(job.file, 'utf8'),
-      originals[i]!.replace(`data-starter-social-v1="${job.imageUrl}"`, ''),
+      await readFile(job.file, "utf8"),
+      originals[i]!.replace(`data-starter-social-v1="${job.imageUrl}"`, ""),
     );
     assert.deepEqual(
-      await readFile(new URL(`_social/${new URL(job.imageUrl).pathname.split('/').at(-1)}`, options.dir)),
+      await readFile(new URL(`_social/${new URL(job.imageUrl).pathname.split("/").at(-1)}`, options.dir)),
       bytes,
     );
   }
 });
 
 test(
-  'jobs cap complete work at two and admit the next only after saved PNG and marker cleanup',
+  "jobs cap complete work at two and admit the next only after saved PNG and marker cleanup",
   { timeout: 15000 },
   async (t) => {
-    const { runSocialJobs, verifyWrittenPng } = await import('../../src/integrations/social-images.ts');
+    const { runSocialJobs, verifyWrittenPng } = await import("../../src/integrations/social-images.ts");
     const options = await setup(t, 3);
     const gates = options.jobs.map(() => Promise.withResolvers<Uint8Array>());
     const started = options.jobs.map(() => Promise.withResolvers<void>());
@@ -146,9 +146,9 @@ test(
           maxActive = Math.max(active, maxActive);
           started[n]!.resolve();
           if (n === 2) {
-            assert.doesNotMatch(await readFile(options.jobs[0]!.file, 'utf8'), /data-starter-social/);
+            assert.doesNotMatch(await readFile(options.jobs[0]!.file, "utf8"), /data-starter-social/);
             await verifyWrittenPng(
-              new URL(`_social/${new URL(options.jobs[0]!.imageUrl).pathname.split('/').at(-1)}`, options.dir),
+              new URL(`_social/${new URL(options.jobs[0]!.imageUrl).pathname.split("/").at(-1)}`, options.dir),
               options.jobs[0]!.pageUrl,
             );
           }
@@ -172,16 +172,16 @@ test(
   },
 );
 
-test('first failure drains before rejection and later errors do not replace it', { timeout: 15000 }, async (t) => {
-  const { runSocialJobs } = await import('../../src/integrations/social-images.ts');
+test("first failure drains before rejection and later errors do not replace it", { timeout: 15000 }, async (t) => {
+  const { runSocialJobs } = await import("../../src/integrations/social-images.ts");
   for (const failSecond of [false, true]) {
     const options = await setup(t, 3);
     const gates = [Promise.withResolvers<Uint8Array>(), Promise.withResolvers<Uint8Array>()];
     const both = Promise.withResolvers<void>();
     let calls = 0,
       settled = false;
-    const firstError = new Error('first render error');
-    const later = new Error('later render error');
+    const firstError = new Error("first render error");
+    const later = new Error("later render error");
     const run = runSocialJobs(options, async () => ({
       render() {
         const i = calls++;
@@ -206,19 +206,19 @@ test('first failure drains before rejection and later errors do not replace it',
   }
 });
 
-test('late write collision preserves consumer bytes while active work drains', { timeout: 15000 }, async (t) => {
-  const { runSocialJobs } = await import('../../src/integrations/social-images.ts');
+test("late write collision preserves consumer bytes while active work drains", { timeout: 15000 }, async (t) => {
+  const { runSocialJobs } = await import("../../src/integrations/social-images.ts");
   const options = await setup(t, 2);
   let calls = 0;
   const gate = Promise.withResolvers<Uint8Array>();
   const bytes = await png();
-  const collision = new URL(`_social/${new URL(options.jobs[0]!.imageUrl).pathname.split('/').at(-1)}`, options.dir);
+  const collision = new URL(`_social/${new URL(options.jobs[0]!.imageUrl).pathname.split("/").at(-1)}`, options.dir);
   const run = runSocialJobs(options, async () => ({
     async render(job) {
       calls++;
       if (job.pageUrl === options.jobs[0]!.pageUrl) {
-        await mkdir(new URL('_social/', options.dir), { recursive: true });
-        await writeFile(collision, 'consumer');
+        await mkdir(new URL("_social/", options.dir), { recursive: true });
+        await writeFile(collision, "consumer");
         return bytes;
       }
       return gate.promise;
@@ -229,11 +229,11 @@ test('late write collision preserves consumer bytes while active work drains', {
   gate.resolve(bytes);
   await rejected;
   assert.equal(calls, 2);
-  assert.equal(await readFile(collision, 'utf8'), 'consumer');
+  assert.equal(await readFile(collision, "utf8"), "consumer");
 });
 
-test('invalid destinations and duplicate identities fail before loading', async (t) => {
-  const { runSocialJobs } = await import('../../src/integrations/social-images.ts');
+test("invalid destinations and duplicate identities fail before loading", async (t) => {
+  const { runSocialJobs } = await import("../../src/integrations/social-images.ts");
   const options = await setup(t);
   let loads = 0;
   const loader = async () => {
@@ -243,8 +243,8 @@ test('invalid destinations and duplicate identities fail before loading', async 
   const first = options.jobs[0]!;
   for (const jobs of [
     [first, first],
-    [{ ...first, file: new URL('../outside.html', options.dir) }],
-    [{ ...first, imageUrl: 'https://elsewhere.test/_social/a.png' }],
+    [{ ...first, file: new URL("../outside.html", options.dir) }],
+    [{ ...first, imageUrl: "https://elsewhere.test/_social/a.png" }],
     [{ ...first, imageUrl: options.jobs[1]!.imageUrl }],
   ]) {
     await assert.rejects(() => runSocialJobs({ ...options, jobs }, loader));
@@ -252,18 +252,18 @@ test('invalid destinations and duplicate identities fail before loading', async 
   assert.equal(loads, 0);
 });
 
-test('invalid rendered PNG keeps its marker and fails the run', async (t) => {
-  const { runSocialJobs } = await import('../../src/integrations/social-images.ts');
+test("invalid rendered PNG keeps its marker and fails the run", async (t) => {
+  const { runSocialJobs } = await import("../../src/integrations/social-images.ts");
   const options = await setup(t, 1);
   await assert.rejects(
-    () => runSocialJobs(options, async () => ({ render: async () => Buffer.from('invalid PNG') })),
+    () => runSocialJobs(options, async () => ({ render: async () => Buffer.from("invalid PNG") })),
     /page-0.*saved PNG verification/,
   );
-  assert.match(await readFile(options.jobs[0]!.file, 'utf8'), /data-starter-social-v1/);
+  assert.match(await readFile(options.jobs[0]!.file, "utf8"), /data-starter-social-v1/);
 });
 
-test('marker cleanup write failure rejects after verifying its PNG', async (t) => {
-  const { runSocialJobs, verifyWrittenPng } = await import('../../src/integrations/social-images.ts');
+test("marker cleanup write failure rejects after verifying its PNG", async (t) => {
+  const { runSocialJobs, verifyWrittenPng } = await import("../../src/integrations/social-images.ts");
   const options = await setup(t, 1),
     job = options.jobs[0]!;
   await assert.rejects(
@@ -278,7 +278,7 @@ test('marker cleanup write failure rejects after verifying its PNG', async (t) =
     /page-0.*marker cleanup/,
   );
   await verifyWrittenPng(
-    new URL(`_social/${new URL(job.imageUrl).pathname.split('/').at(-1)}`, options.dir),
+    new URL(`_social/${new URL(job.imageUrl).pathname.split("/").at(-1)}`, options.dir),
     job.pageUrl,
   );
 });

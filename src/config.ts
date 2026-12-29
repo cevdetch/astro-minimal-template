@@ -1,4 +1,4 @@
-import type { Person } from './lib/seo.ts';
+import type { Person } from "./lib/seo.ts";
 
 export interface SiteConfig {
   /** Site name: ends inner page titles and starts the homepage title. */
@@ -14,9 +14,9 @@ export interface SiteConfig {
 }
 
 export const siteConfig: SiteConfig = {
-  name: 'Astro Minimal Template',
-  author: { name: 'Your Name', url: 'https://example.com/' },
-  repository: 'https://github.com/cevdetch/astro-minimal-template',
-  license: 'MIT',
+  name: "Astro Minimal Template",
+  author: { name: "Your Name", url: "https://example.com/" },
+  repository: "https://github.com/cevdetch/astro-minimal-template",
+  license: "MIT",
   socialImages: true,
 };

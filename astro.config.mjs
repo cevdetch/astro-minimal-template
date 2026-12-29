@@ -1,9 +1,9 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
-import sitemap from '@astrojs/sitemap';
-import { siteValidation } from './src/integrations/site.ts';
-import { socialImages } from './src/integrations/social-images.ts';
-import { createIndexing } from './src/integrations/indexing.ts';
+import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
+import { siteValidation } from "./src/integrations/site.ts";
+import { socialImages } from "./src/integrations/social-images.ts";
+import { createIndexing } from "./src/integrations/indexing.ts";
 
 const indexing = createIndexing();
 
@@ -13,7 +13,7 @@ export default defineConfig({
   // site: 'https://example.com',
   // Add base only when deploying under a subpath.
   // Page URLs end in a slash, matching directory output on static hosts.
-  trailingSlash: 'always',
+  trailingSlash: "always",
   integrations: [
     siteValidation(),
     indexing.collect,
