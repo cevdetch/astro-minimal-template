@@ -1,22 +1,22 @@
-import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { cp, readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { readBuildReceipt } from '../../src/integrations/receipt.ts';
-import { verifyOutput } from '../../scripts/verify-output.ts';
-import { createBuildFixture } from './build-fixture.ts';
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { cp, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { readBuildReceipt } from "../../src/integrations/receipt.ts";
+import { verifyOutput } from "../../scripts/verify-output.ts";
+import { createBuildFixture } from "./build-fixture.ts";
 
-export const project = new URL('../../', import.meta.url);
-const lintScript = fileURLToPath(new URL('scripts/lint-html.ts', project));
+export const project = new URL("../../", import.meta.url);
+const lintScript = fileURLToPath(new URL("scripts/lint-html.ts", project));
 
 /** A fixture holding a copy of the project's own config, src/ and public/. */
 export async function createShippedSiteFixture() {
   const fixture = await createBuildFixture({
-    configSource: await readFile(new URL('astro.config.mjs', project), 'utf8'),
+    configSource: await readFile(new URL("astro.config.mjs", project), "utf8"),
     pages: {},
   });
   try {
-    for (const path of ['src/', 'public/'])
+    for (const path of ["src/", "public/"])
       await cp(new URL(path, project), new URL(path, fixture.root), { recursive: true });
   } catch (error) {
     await fixture.cleanup();
@@ -27,16 +27,16 @@ export async function createShippedSiteFixture() {
 
 async function lintHtml(cwd: URL): Promise<{ code: number | null; log: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [lintScript], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    let log = '';
-    child.stdout.on('data', (chunk) => {
+    const child = spawn(process.execPath, [lintScript], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    let log = "";
+    child.stdout.on("data", (chunk) => {
       log += chunk;
     });
-    child.stderr.on('data', (chunk) => {
+    child.stderr.on("data", (chunk) => {
       log += chunk;
     });
-    child.once('error', reject);
-    child.once('close', (code) => resolve({ code, log }));
+    child.once("error", reject);
+    child.once("close", (code) => resolve({ code, log }));
   });
 }
 
@@ -51,11 +51,11 @@ export async function checkOutput(root: URL): Promise<string[]> {
   const site = new URL(receipt.site);
   const pages = new Set(receipt.pages.map((page) => page.url));
   for (const page of receipt.pages) {
-    const html = await readFile(new URL(page.file), 'utf8');
+    const html = await readFile(new URL(page.file), "utf8");
     for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
-      const target = new URL(href!.replaceAll('&amp;', '&'), page.url);
+      const target = new URL(href!.replaceAll("&amp;", "&"), page.url);
       if (target.origin !== site.origin) continue;
-      target.hash = '';
+      target.hash = "";
       if (pages.has(target.href)) continue;
       await readFile(new URL(`.${target.pathname}`, receipt.outDir)).catch(() => {
         assert.fail(`${page.url} links to ${target.href}, which the build did not emit.`);

@@ -6,7 +6,7 @@
 // BreadcrumbList). FAQ and HowTo are not worth adding: Google no longer shows
 // those results.
 
-import type { Graph, Person, SoftwareSourceCode, Thing, WebSite } from 'schema-dts';
+import type { Graph, Person, SoftwareSourceCode, Thing, WebSite } from "schema-dts";
 
 type Node<T> = Exclude<T, string>;
 
@@ -25,7 +25,7 @@ export function nodeId(url: string | URL, fragment: string): string {
 
 /** A Person by @id, name and url: enough for a search engine to credit an author. */
 export function personReference(person: PersonRef): Node<Person> {
-  return { '@type': 'Person', '@id': nodeId(person.url, 'person'), name: person.name, url: person.url };
+  return { "@type": "Person", "@id": nodeId(person.url, "person"), name: person.name, url: person.url };
 }
 
 export interface WebSiteInput {
@@ -39,8 +39,8 @@ export interface WebSiteInput {
 /** The home page's WebSite, which Google reads for the site name. Only on the root of a domain or subdomain. */
 export function websiteNode(input: WebSiteInput): Node<WebSite> {
   return {
-    '@type': 'WebSite',
-    '@id': nodeId(input.url, 'website'),
+    "@type": "WebSite",
+    "@id": nodeId(input.url, "website"),
     url: input.url,
     name: input.name,
     ...(input.inLanguage ? { inLanguage: input.inLanguage } : {}),
@@ -63,8 +63,8 @@ export interface SoftwareSourceCodeInput {
 /** A project's source code. Descriptive only: Google shows no rich result for it. */
 export function softwareSourceCodeNode(input: SoftwareSourceCodeInput): Node<SoftwareSourceCode> {
   return {
-    '@type': 'SoftwareSourceCode',
-    '@id': nodeId(input.url, 'code'),
+    "@type": "SoftwareSourceCode",
+    "@id": nodeId(input.url, "code"),
     url: input.url,
     mainEntityOfPage: input.url,
     name: input.name,
@@ -77,10 +77,10 @@ export function softwareSourceCodeNode(input: SoftwareSourceCodeInput): Node<Sof
 
 /** One page's nodes in a single script element. */
 export function graph(...nodes: readonly Node<Thing>[]): Graph {
-  return { '@context': 'https://schema.org', '@graph': nodes };
+  return { "@context": "https://schema.org", "@graph": nodes };
 }
 
 /** JSON for a <script type="application/ld+json">; escaping < keeps the text from closing the element. */
 export function serializeJsonLd(value: Graph | Node<Thing>): string {
-  return JSON.stringify(value).replaceAll('<', '\\u003c');
+  return JSON.stringify(value).replaceAll("<", "\\u003c");
 }

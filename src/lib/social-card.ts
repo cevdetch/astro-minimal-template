@@ -1,6 +1,6 @@
 // Build-only artwork. Edit this composition to match your project.
 export interface CardNode {
-  type: 'div';
+  type: "div";
   key: null;
   props: {
     style: Readonly<Record<string, string | number>>;
@@ -10,34 +10,34 @@ export interface CardNode {
 
 export function createCard(title: string): CardNode {
   return {
-    type: 'div',
+    type: "div",
     key: null,
     props: {
       style: {
-        display: 'flex',
+        display: "flex",
         width: 1200,
         height: 630,
         padding: 80,
-        backgroundColor: '#fafafa',
-        color: '#111111',
-        fontFamily: 'Noto Sans',
+        backgroundColor: "#fafafa",
+        color: "#111111",
+        fontFamily: "Noto Sans",
         fontWeight: 400,
         fontSize: 72,
         lineHeight: 1.12,
-        alignItems: 'center',
-        justifyContent: 'flex-start',
+        alignItems: "center",
+        justifyContent: "flex-start",
       },
       children: {
-        type: 'div',
+        type: "div",
         key: null,
         props: {
           style: {
-            display: 'block',
-            width: '100%',
+            display: "block",
+            width: "100%",
             lineClamp: 5,
-            wordBreak: 'break-word',
-            textOverflow: 'ellipsis',
-            overflow: 'hidden',
+            wordBreak: "break-word",
+            textOverflow: "ellipsis",
+            overflow: "hidden",
           },
           children: title,
         },

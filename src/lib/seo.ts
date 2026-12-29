@@ -1,7 +1,7 @@
-import type { Thing } from 'schema-dts';
-import { graph, serializeJsonLd, softwareSourceCodeNode, websiteNode } from './structured-data.ts';
+import type { Thing } from "schema-dts";
+import { graph, serializeJsonLd, softwareSourceCodeNode, websiteNode } from "./structured-data.ts";
 
-export type Direction = 'ltr' | 'rtl' | 'auto';
+export type Direction = "ltr" | "rtl" | "auto";
 
 /** A person credited by name and the URL of their own site. */
 export interface Person {
@@ -25,7 +25,7 @@ export interface SeoContext {
   site: string | undefined;
   base: string;
   url: URL;
-  mode: 'dev' | 'build' | 'server';
+  mode: "dev" | "build" | "server";
   siteNoindex: boolean;
   socialImages: boolean;
   siteName?: string | undefined;
@@ -57,16 +57,16 @@ export interface ResolvedSeo {
 }
 
 export function parseSiteNoindex(raw: string | undefined): boolean {
-  if (raw === undefined || raw === 'false') return false;
-  if (raw === 'true') return true;
+  if (raw === undefined || raw === "false") return false;
+  if (raw === "true") return true;
   throw new Error('SITE_NOINDEX must be exactly "true" or "false" when set.');
 }
 
 export function validateSiteOrigin(site: string | undefined, required: boolean): URL | undefined {
   if (site === undefined && !required) return undefined;
   const message =
-    'Set site in astro.config.mjs to an absolute HTTP(S) origin, ' +
-    'with no credentials, path, query or fragment. Use base for a subpath.';
+    "Set site in astro.config.mjs to an absolute HTTP(S) origin, " +
+    "with no credentials, path, query or fragment. Use base for a subpath.";
   if (site === undefined || !/^https?:\/\/[^/?#\\\s]+\/?$/i.test(site)) {
     throw new Error(message);
   }
@@ -76,17 +76,17 @@ export function validateSiteOrigin(site: string | undefined, required: boolean):
   } catch {
     throw new Error(message);
   }
-  if (url.username || url.password || url.pathname !== '/') throw new Error(message);
+  if (url.username || url.password || url.pathname !== "/") throw new Error(message);
   return url;
 }
 
 function projectRoot(origin: URL, base: string): URL {
   const root = new URL(origin.origin);
-  root.pathname = base.endsWith('/') ? base : `${base}/`;
+  root.pathname = base.endsWith("/") ? base : `${base}/`;
   return root;
 }
 
-export function resolveProjectUrl(value: string, origin: URL, base: string, kind: 'canonical' | 'image'): string {
+export function resolveProjectUrl(value: string, origin: URL, base: string, kind: "canonical" | "image"): string {
   if (!value.trim()) throw new Error(`${kind} URL must not be blank.`);
   let url: URL;
   try {
@@ -94,11 +94,11 @@ export function resolveProjectUrl(value: string, origin: URL, base: string, kind
   } catch {
     throw new Error(`${kind} URL must resolve to a valid HTTP(S) URL.`);
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`${kind} URL must use HTTP(S).`);
   }
-  if (kind === 'canonical' && value.includes('#')) {
-    throw new Error('canonical URL must not contain a fragment.');
+  if (kind === "canonical" && value.includes("#")) {
+    throw new Error("canonical URL must not contain a fragment.");
   }
   return url.href;
 }
@@ -110,22 +110,22 @@ export function getPageUrl(request: URL, origin: URL): string {
 }
 
 export function getFaviconHref(base: string): string {
-  return `${base.endsWith('/') ? base : `${base}/`}favicon.ico`;
+  return `${base.endsWith("/") ? base : `${base}/`}favicon.ico`;
 }
 
 export function getSitemapUrl(origin: URL, base: string): string {
-  return new URL('sitemap-index.xml', projectRoot(origin, base)).href;
+  return new URL("sitemap-index.xml", projectRoot(origin, base)).href;
 }
 
 export async function getGeneratedImageUrl(pathname: string, origin: URL, base: string): Promise<string> {
   const bytes = new TextEncoder().encode(pathname);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return new URL(`_social/${hash}.png`, projectRoot(origin, base)).href;
 }
 
 function requiredText(value: unknown, name: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
+  if (typeof value !== "string" || !value.trim()) {
     throw new Error(`${name} must be a nonblank string.`);
   }
   return value;
@@ -139,20 +139,20 @@ function absoluteUrl(value: unknown, name: string): string {
   } catch {
     throw new Error(message);
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(message);
+  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error(message);
   return url.href;
 }
 
 function validatePerson(value: unknown, name: string): Person {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${name} must be an object with name and url.`);
   }
   const person = value as Record<string, unknown>;
-  return { name: requiredText(person['name'], `${name}.name`), url: absoluteUrl(person['url'], `${name}.url`) };
+  return { name: requiredText(person["name"], `${name}.name`), url: absoluteUrl(person["url"], `${name}.url`) };
 }
 
 function spdxIdentifier(value: unknown, name: string): string {
-  if (typeof value !== 'string' || !/^[A-Za-z0-9.+-]+$/.test(value)) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9.+-]+$/.test(value)) {
     throw new Error(`${name} must be an SPDX licence identifier, such as MIT.`);
   }
   return value;
@@ -188,7 +188,7 @@ export function getStructuredData(input: StructuredDataInput): string | undefine
         url: input.url,
         name: input.siteName,
         codeRepository: input.repository,
-        programmingLanguage: ['TypeScript', 'Astro'],
+        programmingLanguage: ["TypeScript", "Astro"],
         license: input.license,
         author: input.author,
       }),
@@ -207,39 +207,39 @@ export function formatTitle(title: string, siteName: string | undefined, home: b
 }
 
 export async function resolveSeo(props: LayoutProps, context: SeoContext): Promise<ResolvedSeo> {
-  const pageTitle = requiredText(props.title, 'title');
-  const description = requiredText(props.description, 'description');
-  if (props.home !== undefined && typeof props.home !== 'boolean') {
-    throw new Error('home must be a boolean.');
+  const pageTitle = requiredText(props.title, "title");
+  const description = requiredText(props.description, "description");
+  if (props.home !== undefined && typeof props.home !== "boolean") {
+    throw new Error("home must be a boolean.");
   }
-  if (props.sourceCode !== undefined && typeof props.sourceCode !== 'boolean') {
-    throw new Error('sourceCode must be a boolean.');
+  if (props.sourceCode !== undefined && typeof props.sourceCode !== "boolean") {
+    throw new Error("sourceCode must be a boolean.");
   }
-  const siteName = context.siteName === undefined ? undefined : requiredText(context.siteName, 'siteConfig.name');
+  const siteName = context.siteName === undefined ? undefined : requiredText(context.siteName, "siteConfig.name");
   const home = props.home ?? false;
   const title = formatTitle(pageTitle, siteName, home);
-  const author = context.author === undefined ? undefined : validatePerson(context.author, 'siteConfig.author');
+  const author = context.author === undefined ? undefined : validatePerson(context.author, "siteConfig.author");
   const repository =
-    context.repository === undefined ? undefined : absoluteUrl(context.repository, 'siteConfig.repository');
-  const license = context.license === undefined ? undefined : spdxIdentifier(context.license, 'siteConfig.license');
-  const lang = props.lang === undefined ? 'en' : requiredText(props.lang, 'lang');
-  if (props.dir !== undefined && !['ltr', 'rtl', 'auto'].includes(props.dir)) {
-    throw new Error('dir must be ltr, rtl or auto.');
+    context.repository === undefined ? undefined : absoluteUrl(context.repository, "siteConfig.repository");
+  const license = context.license === undefined ? undefined : spdxIdentifier(context.license, "siteConfig.license");
+  const lang = props.lang === undefined ? "en" : requiredText(props.lang, "lang");
+  if (props.dir !== undefined && !["ltr", "rtl", "auto"].includes(props.dir)) {
+    throw new Error("dir must be ltr, rtl or auto.");
   }
-  if (props.noindex !== undefined && typeof props.noindex !== 'boolean') {
-    throw new Error('noindex must be a boolean.');
+  if (props.noindex !== undefined && typeof props.noindex !== "boolean") {
+    throw new Error("noindex must be a boolean.");
   }
   const noindex = props.noindex ?? false;
   if (props.canonical !== undefined && props.canonical !== false) {
-    requiredText(props.canonical, 'canonical');
+    requiredText(props.canonical, "canonical");
   }
   const image = props.image;
-  if (image !== undefined && image !== false && (image === null || typeof image !== 'object' || Array.isArray(image))) {
-    throw new Error('image must be false or an object with optional src and alt.');
+  if (image !== undefined && image !== false && (image === null || typeof image !== "object" || Array.isArray(image))) {
+    throw new Error("image must be false or an object with optional src and alt.");
   }
-  const src = image && image.src !== undefined ? requiredText(image.src, 'image.src') : undefined;
-  if (image && image.alt !== undefined && typeof image.alt !== 'string') {
-    throw new Error('image.alt must be a string.');
+  const src = image && image.src !== undefined ? requiredText(image.src, "image.src") : undefined;
+  if (image && image.alt !== undefined && typeof image.alt !== "string") {
+    throw new Error("image.alt must be a string.");
   }
   const alt = image && image.alt?.trim() ? image.alt : undefined;
   const seo: ResolvedSeo = {
@@ -253,16 +253,16 @@ export async function resolveSeo(props: LayoutProps, context: SeoContext): Promi
   if (siteName !== undefined) seo.siteName = siteName;
   if (author !== undefined) seo.author = author;
   if (repository !== undefined) seo.repository = repository;
-  if (context.mode === 'build') {
+  if (context.mode === "build") {
     seo.pagePolicy = { pathname: context.url.pathname, noindex };
   }
-  const origin = validateSiteOrigin(context.site, context.mode !== 'dev');
+  const origin = validateSiteOrigin(context.site, context.mode !== "dev");
   if (!origin) return seo;
 
   const pageUrl = getPageUrl(context.url, origin);
   if (props.canonical !== false) {
     seo.canonicalUrl =
-      props.canonical === undefined ? pageUrl : resolveProjectUrl(props.canonical, origin, context.base, 'canonical');
+      props.canonical === undefined ? pageUrl : resolveProjectUrl(props.canonical, origin, context.base, "canonical");
   }
   const jsonLd =
     siteName === undefined
@@ -280,8 +280,8 @@ export async function resolveSeo(props: LayoutProps, context: SeoContext): Promi
   if (jsonLd !== undefined) seo.jsonLd = jsonLd;
   let imageUrl: string | undefined;
   if (src !== undefined) {
-    imageUrl = resolveProjectUrl(src, origin, context.base, 'image');
-  } else if (image !== false && context.socialImages && context.mode === 'build' && !noindex) {
+    imageUrl = resolveProjectUrl(src, origin, context.base, "image");
+  } else if (image !== false && context.socialImages && context.mode === "build" && !noindex) {
     imageUrl = await getGeneratedImageUrl(context.url.pathname, origin, context.base);
     seo.generatedImageUrl = imageUrl;
   }
